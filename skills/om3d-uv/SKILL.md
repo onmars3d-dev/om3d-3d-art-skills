@@ -47,7 +47,7 @@ Choose the result that supports the texture. Don't rely on one algorithm.
 
 With a Subdivision Surface modifier: unwrap Angle Based with Use Subdivision Surface on, and set the modifier's UV Smooth to Keep Corners and Boundary Smooth to All. Applying the subdivision and unwrapping again is a last resort.
 
-Pin and Relax aren't part of this workflow.
+Pin and Relax aren't part of the unwrap step (pinning islands before a pack is covered under Texture sets and packing).
 
 Automatic UVs (Smart UV Project, Painter or ZBrush auto unwrap, Cube Projection) are fine when the result meets the job, for example Cube Projection on lights and glass that get procedural materials. Portfolio pieces need clean UVs.
 

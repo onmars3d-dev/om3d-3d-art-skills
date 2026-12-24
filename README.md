@@ -8,13 +8,14 @@ You asked for this. When I put out the AI workflows video, over 140 of you signe
 
 | Skill | What it does |
 |---|---|
+| `om3d-form-check` | Compares your model with the concept art before you spend time on topology or money on AI meshes: silhouette from every view (the top one too), proportions, gaps between parts, and points or creases on the symmetry line. |
 | `om3d-topology` | Finds the stuff that causes shading artifacts on Sub-D models (non-planar faces, poles), walks you through optimizing a high poly down to a game-ready low poly, and covers retopo. Counts tris, n-gons, poles and non-planar faces. |
 | `om3d-uv` | The UV Mapping Masterclass workflow: seam planning, unwrap methods, straightening, copied and mirrored parts, texel density (20.48 px/cm for heroes, 10.24 minimum), texture sets, packing and padding, trims, atlases and UDIMs, lightmaps and bake checks. Flags hard edges with no UV seam, overlaps inside a texture set and flipped islands. |
 | `om3d-asset-prep` | Naming, scene checks, low/high bake pairs, and export settings for Substance Painter, Marmoset and Unreal. |
 | `om3d-build-a-tool` | Turns your tool idea into a Blender add-on. Claude interviews you one question at a time, writes a short spec, then builds and tests it. |
 | `om3d-blender-mcp` | Connects Claude to Blender so it can work in your actual scene, with the safety rules I use. |
 
-The topology, UV and asset prep skills come with small Blender scripts that only read your scene and print a report. They never change your mesh.
+The form check, topology, UV and asset prep skills come with small Blender scripts that only read your scene and print a report. They never change your mesh.
 
 ## Install
 
@@ -37,6 +38,8 @@ Most of these work best with Claude connected to Blender. Start with `om3d-blend
 
 Some prompts to try:
 
+- "Compare my block-out with these three concept views and tell me which part is furthest off."
+- "Is there a crease down the middle of this mirrored body?"
 - "Check my Sub-D model for non-planar faces and poles that could cause artifacts."
 - "Help me optimize this high poly into a low poly under 1,500 tris without losing the silhouette."
 - "Check the texel density of everything in this texture set at 4K and tell me what falls below 10.24 px/cm."

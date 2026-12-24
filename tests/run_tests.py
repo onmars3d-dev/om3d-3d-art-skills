@@ -7,6 +7,7 @@ def load(name, path):
 mr = load("mr", f"{ROOT}/om3d-topology/scripts/mesh_report.py")
 ur = load("ur", f"{ROOT}/om3d-uv/scripts/uv_report.py")
 sc = load("sc", f"{ROOT}/om3d-asset-prep/scripts/scene_check.py")
+cl = load("cl", f"{ROOT}/om3d-form-check/scripts/center_line_check.py")
 import contextlib, io
 def quiet(f):
     with contextlib.redirect_stdout(io.StringIO()): return f()
@@ -110,4 +111,27 @@ check("lid clean", not rows["SM_Crate_Lid_low"]["errors"] and not rows["SM_Crate
 check("barrel negative", "negative_scale" in rows["SM_Barrel_low"]["errors"], rows["SM_Barrel_low"])
 check("barrel loose + dup", rows["SM_Barrel_low"]["details"]["loose_verts"] == 1 and rows["SM_Barrel_low"]["details"]["duplicate_verts"] >= 1, rows["SM_Barrel_low"]["details"])
 check("pairs", "Crate_Lid" in s["bake"]["pairs"] and s["bake"]["lows_without_high"] == ["SM_Barrel_low"], s["bake"])
+# center_line_check
+def half(front_x, merge=True):
+    """Half a hull along Y, mirrored across X. front_x is how far the tip row reaches back on each side: a slope makes a point."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    rows = [(0, 0), (0.5, front_x / 2), (1, front_x)]
+    v = [(x, y, z) for z in (0, 1) for x, y in rows]
+    me = bpy.data.meshes.new("hull"); me.from_pydata(v, [], [(0, 1, 4, 3), (1, 2, 5, 4)])
+    o = bpy.data.objects.new("hull", me); bpy.context.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True)
+    m = o.modifiers.new("Mirror", 'MIRROR'); m.use_mirror_merge = merge
+    bpy.context.view_layer.update(); return o
+half(1.0); c = quiet(cl.main)["meshes"][0]
+check("pointed nose is a crease", c["crease_edges"] == 1 and abs(c["worst_bend_degrees"] - 90) < 0.1, c)
+o = half(0.0); c = quiet(cl.main)["meshes"][0]; check("flat front has no crease", c["center_edges"] == 1 and c["crease_edges"] == 0, c)
+check("crease check leaves mesh alone", len(o.data.vertices) == 6 and len(o.modifiers) == 1, len(o.data.vertices))
+half(0.0, merge=False); c = quiet(cl.main)["meshes"][0]; check("unmerged mirror is open", c["open_center_edges"] == 2, c)
+o = half(1.0); m = o.modifiers.new("Sub", 'SUBSURF'); m.levels = 3; m.boundary_smooth = 'PRESERVE_CORNERS'; o.modifiers.move(1, 0); bpy.context.view_layer.update()
+c = quiet(cl.main)["meshes"][0]; check("Sub-D before Mirror keeps the crease", c["crease_edges"] == 8, c)
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8)
+c = quiet(cl.main)["meshes"][0]; check("round sphere has no crease", c["center_edges"] == 16 and c["crease_edges"] == 0, c)
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8); bpy.context.active_object.modifiers.new("Tri", 'TRIANGULATE')
+c = quiet(cl.main)["meshes"][0]; check("triangle sphere has no crease", c["center_edges"] > 0 and c["crease_edges"] == 0, c)
+bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.mesh.primitive_cube_add(location=(5, 0, 0))
+c = quiet(cl.main)["meshes"][0]; check("off-center object gets a note", c["center_edges"] == 0 and "note" in c, c)
 print(f"{sum(ok)}/{len(ok)} passed")

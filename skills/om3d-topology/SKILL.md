@@ -23,6 +23,15 @@ These rules come from the OnMars3D Modeling and Topology Masterclass and the Gam
 - Add a loop close to the pole (`Ctrl+R`) so its impact stays inside a small set of faces. Supporting loops contain the geometry, the poles and the deformation, and the mesh subdivides predictably.
 - A uniform bevel only works when the curvature is uniform. Where a harder edge meets a softer curve, a bevel changes the profile. Bevel the silhouette edge and add the other edge by hand, so Blender's bevel doesn't leave an n-gon.
 
+**The symmetry line** should disappear on a mirrored model.
+
+- Every edge and loop has to cross the center line square. A half that looks round can still meet its mirror at an angle, and that shows as a point or crease, most of all from above.
+- `scripts/center_line_check.py` in the om3d-form-check skill measures it on the finished surface.
+
+**Hard-surface shells** (body panels, fairings, helmets): build half a quad cage with loops that follow the silhouette, then add Mirror, thickness and Sub-D. A voxel remesh of the same shell gives you hundreds of thousands of triangles and no edge flow.
+
+**Smoothing** costs silhouette, so smooth only the damaged area. It can also fold faces at hollow corners, so run the report again afterwards.
+
 None of this is a catch-all. Explain the fix for the model in front of you.
 
 ## Low poly: optimizing from the high poly

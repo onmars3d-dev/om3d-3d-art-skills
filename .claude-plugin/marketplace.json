@@ -5,7 +5,7 @@
     {
       "name": "om3d-3d-art-skills",
       "source": "./",
-      "description": "Agent skills for 3D artists: retopo, UVs, bake and export prep, tool building, and Blender MCP."
+      "description": "Agent skills for 3D artists: concept checks, retopo, UVs, bake and export prep, tool building, and Blender MCP."
     }
   ]
 }

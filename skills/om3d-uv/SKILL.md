@@ -1,6 +1,6 @@
 ---
 name: om3d-uv
-description: Plan seams, unwrap, straighten, pack and validate UVs for game and real-time assets in Blender, including texel density in px/cm, padding, texture sets, stacking and mirroring, texture systems (trim, atlas, UDIM), lightmap channels and bake-ready UVs. Use when the user asks about UV mapping, unwrapping, seams, distortion, straightening, packing, overlapping or flipped UVs, texel density, texture sets, atlases, trim sheets, UDIMs, lightmaps, or UV problems in a bake.
+description: Plan seams, unwrap, straighten, pack and validate UVs for game and real-time assets in Blender, including texel density in px/cm, padding, planning how many texture sets an asset needs, stacking and mirroring, texture systems (trim, atlas, UDIM), lightmap channels and bake-ready UVs. Use when the user asks about UV mapping, unwrapping, seams, distortion, straightening, packing, overlapping or flipped UVs, texel density, texture sets, atlases, trim sheets, UDIMs, lightmaps, or UV problems in a bake.
 ---
 
 # OM3D UV
@@ -24,18 +24,20 @@ Before packing, the layout needs a destination: which texture set, what resoluti
 - **Seams are unavoidable. Put them where they reduce distortion.**
 - Start from natural seams on real-world reference: stitching and hems on clothing, parting lines where plastic shells meet, panel gaps on cars, and anywhere the material changes. A seam on a real join is one the viewer already expects. These are clues, not mandatory cuts.
 - **Every sharp edge needs a UV seam.** A hard edge splits the normals, and if the UVs aren't split there too, the bake shows a line. Not every seam needs a hard edge.
-- Cylinders always need a seam. Split the caps, then straighten the body.
+- **A beveled or Sub-D rounded edge is not a sharp edge.** Its shading runs on, so it needs no cut. A panel, its bevel and its turned-in edge stay one island, with the seam on the inner end of the turned edge, out of sight. Short cuts at the corners are fine where the turned edge would stretch. If the panel has thickness, its back is a second island.
+- **One panel, one island.** Cut where the real part ends or turns out of sight, not at every bend. A map full of scraps costs padding, shows more seams and can't be read or painted.
+- Cylinders always need a seam. Split the caps, then straighten the body. Tubes and pipes the same: one cut along the side that faces away from the camera, and a closed ring (a steering wheel rim) needs a second one across. Bends need no cut.
 - Characters still need seams, the face included, even with no natural seam there. Hands and gloves need the most help: the thumb and fingers need extra cuts.
 - Directional textures (textile patterns, wood grain, labels) show seams far more than noise. Surfaces that get a noisy or triplanar procedural material hide seams easily, so don't spend time hiding them there.
 - On deforming meshes, fewer edge segments mean more UV skewing when the mesh bends. A UV seam is not a tear in the mesh.
 
 Fast seam selection:
 
-- Select Sharp Edges (around 60 degrees, about 40 after a bevel), then fix the selection by hand. It depends on the threshold, so check every result.
+- Select Sharp Edges (around 60 degrees, about 40 after a one or two segment bevel), then fix the selection by hand. It depends on the threshold, so check every result. A bevel with three or more segments has no edge steep enough to find, so pick the rim loop by hand.
 - `Shift+G` > Select Similar (Sharpness, or Bevel) to grab matching edges.
 - Select Coplanar faces, grow, Select Boundary Loop, Mark Seam. Fast on complex hard-surface pieces.
 - Turn on UV Sync Selection, pick trouble edges in the UV editor, then mark the seam in the 3D view.
-- Apply or remove a Solidify modifier before unwrapping. Apply bevels before unwrapping.
+- Apply or remove a Solidify modifier before unwrapping. Apply bevels before unwrapping. **Do it in a copy of the file,** and apply Mirror, Bevel and Solidify there in the order of the stack. The working file keeps its live modifiers, so a late change of shape costs a new copy, not a new model. Do a test unwrap early, and the real one once the shape is approved. Subdivision stays live.
 
 ## Unwrap methods
 
@@ -54,6 +56,8 @@ Automatic UVs (Smart UV Project, Painter or ZBrush auto unwrap, Cube Projection)
 ## Straightening and editing
 
 - Straighten islands that hold labels, trim or directional detail. Straightening can add some distortion on purpose, so do it when the texture benefits.
+- **Long strips lie straight:** arch trims, seals, beads, tire sidewalls. A curved strip wastes the space around its bow and gets stair steps along its edges. Cut it once across, make it a rectangle, and take the length along its middle line.
+- **Rings too, up to an outside twice as long as the inside** (a brake disc of 330 mm with a 200 mm hole). The middle line keeps its true length, so the inner and outer edge share the stretch. Wider rings, faces with bolt holes and washers under about 60 mm stay round.
 - Follow Active Quads (Blender) or Straighten (UV Toolkit), which gives a much straighter result.
 - UV Toolkit: Orient Islands, Orient to Edge, Stack Similar, Straighten, Seams from Islands, Split Faces. Blender's Stitch joins islands.
 - Use the tool to remove repetition, then check what changed.
@@ -64,6 +68,9 @@ Automatic UVs (Smart UV Project, Painter or ZBrush auto unwrap, Cube Projection)
 - When Copy UVs fails (common with imported duplicates): select the copies, then the source last so it's active, `Ctrl+L` > Transfer Mesh Data, Edge Data: UV Seam, Edge Mapping: Topology, Object Transform off. Needs matching topology. Doing a few by hand is often quicker.
 - Mirrored parts: delete one side, add a Mirror modifier with Mirror U and V on, apply, then unwrap again so the UVs aren't flipped. If copying caused flipped UVs, use a Mirror modifier with Merge off, re-unwrap the mirrored meshes, then pack. `Ctrl+Shift+M` (Select Mirror) grabs the other side.
 - Stack copies (screws, bolts, repeated straps) to save space. Reuse only saves space when the shared information is appropriate: decide which regions stay unique for baking. Set up properly, mirrored and stacked UVs don't cause baking issues.
+- **May share one place:** equal bolts, left and right side, all wheels, and the two halves of a calm center panel (roof, windshield). **Stays unique:** anything whose writing would come out mirrored, anything with damage on one side, and the center panel the camera looks at most (hood, tailgate). Lettering survives a turn but not a mirror, so the tire on the other side is the same tire turned around.
+- To let two halves share: once the modifiers are applied, delete one half, unwrap the other, mirror it back with Mirror U and V off and don't unwrap again. The other half lies on top, flipped, and that's intended. Mirror U and V on, with a new unwrap, is for halves that stay unique.
+- **For the bake, one copy owns the place.** Move all the others one full tile to the side (U + 1). They show the same texels, and the baker sees every texel once.
 - UV map one strap, chain link or emblem before duplicating it.
 
 ## Texel density
@@ -73,10 +80,28 @@ Texel density is texture pixels per surface area, measured in **pixels per centi
 - The course works to **20.48 px/cm for hero assets** and **10.24 px/cm minimum** for everything around them. These are working guidelines, not industry-wide requirements. Use the project's numbers when it has them.
 - Four things change density: texture resolution, object size, UV scale (scaling UVs up is how tiling textures look sharp), and distance from the camera, including render resolution.
 - Aim for consistency. A crisp object next to a blurry one breaks immersion. It doesn't need to be perfect.
+- A big asset can have two levels: the goal for what shows on the closed asset, the minimum for what shows only from below or with a door open. Keep each level even.
+- Faces nobody can see in any pose: delete them, or drop them to about 4 px/cm if the mesh has to stay closed.
 - Too low: go from 2K to 4K. Too high: drop 2K to 1K. If neither works, add or remove texture sets.
 - Watch for waste: a small prop alone on a 4K map can hit 100+ px/cm.
 
 Texel Density Checker (free) measures and sets it. `scripts/uv_report.py` reports it per object with a verdict against the two numbers.
+
+## Plan the texture sets with numbers
+
+Do this before the first seam on anything that needs more than one map. Density counts per centimeter and surface per square centimeter, so square it: texels = m2 x 10,000 x (px/cm)2. A realistic pack fills 75 %, which leaves 12.6 million texels of a 4096 map:
+
+| Density | One 4096 map holds |
+|---|---|
+| 10.24 px/cm | 12 m2 |
+| 15 px/cm | 5.6 m2 |
+| 20.48 px/cm | 3 m2 |
+
+1. Measure the surface that needs its own place (stacked copies count once) in three groups: shows on the closed asset (brakes seen through the wheels count), shows only from below or with something open, never shows.
+2. Get the goal, the minimum and the number of maps from the brief. Give the second group the minimum and the third about 4 px/cm. What's left of the maps decides the density of the first group. Scale the islands to their density before packing and lock the scale in the packer.
+3. **Too much for all the maps together?** Share more copies and halves first, then shrink what nobody sees. If the goal still doesn't fit, tell the artist the density that does. Never go under the minimum on something a camera can reach.
+4. **One map too full, another half empty?** Keep the density and move a whole group by place, not single parts: the load bed goes to its supplies, the cab glass to the cabin.
+5. Group by place and by what is seen together, not by color or paint. Fenders, wheel arches, brakes and suspension are one corner of the car.
 
 ## Texture sets and packing
 
@@ -148,7 +173,7 @@ Run OM3D Asset Prep (or the om3d-asset-prep skill) before the UV stage and again
 ## Final validation checklist
 
 - **Geometry:** scale applied, topology and triangulation understood, normals and face orientation checked, modifier state evaluated, no floating or unwelded verts.
-- **UVs:** correct channel, distortion acceptable (checker and distortion overlay), direction intentional, density measured at the right resolution, padding tested, overlap intentional, copied and mirrored parts still have seams.
+- **UVs:** correct channel, distortion acceptable (checker and distortion overlay), long strips and rings straight, no scraps, direction intentional, density measured at the right resolution, padding tested, overlap intentional, copied and mirrored parts still have seams.
 - **Pipeline:** texture strategy matches the brief, bake assumptions consistent, test bake inspected, asset prep pass run.
 
 Once the UVs are done, do one final pass on everything, then a clean final pack. Give it a night and look again with fresh eyes. And pace yourself: a full vehicle can take several nights.

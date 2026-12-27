@@ -1,6 +1,6 @@
 ---
 name: om3d-topology
-description: Check and fix topology for game and real-time assets in Blender, covering Sub-D surface artifacts (non-planar faces, poles), low poly optimization from a high poly, retopology, and triangle budgets. Use when the user asks about topology, retopo, edge flow, poles, shading artifacts, optimizing or reducing a mesh, low poly, LODs, or polycount.
+description: Check and fix topology for game, film and real-time assets in Blender, covering Sub-D surface artifacts (non-planar faces, poles), hard-surface panels (round corners, bevels, gaps, thickness, layered parts), low poly optimization from a high poly, retopology, and triangle budgets. Use when the user asks about topology, retopo, edge flow, poles, shading artifacts, modeling car bodies, fairings or other hard-surface panels, soft or broken bevels, Solidify, seals, optimizing or reducing a mesh, low poly, LODs, or polycount.
 ---
 
 # OM3D Topology
@@ -28,11 +28,21 @@ These rules come from the OnMars3D Modeling and Topology Masterclass and the Gam
 - Every edge and loop has to cross the center line square. A half that looks round can still meet its mirror at an angle, and that shows as a point or crease, most of all from above.
 - `scripts/center_line_check.py` in the om3d-form-check skill measures it on the finished surface.
 
-**Hard-surface shells** (body panels, fairings, helmets): build half a quad cage with loops that follow the silhouette, then add Mirror, thickness and Sub-D. A voxel remesh of the same shell gives you hundreds of thousands of triangles and no edge flow.
-
 **Smoothing** costs silhouette, so smooth only the damaged area. It can also fold faces at hollow corners, so run the report again afterwards.
 
 None of this is a catch-all. Explain the fix for the model in front of you.
+
+## Hard-surface panels
+
+For car bodies, fairings, helmets, armor and housings. Build half a quad cage with loops that follow the silhouette, then add the modifiers and keep them live. A voxel remesh of the same shell gives you hundreds of thousands of triangles and no edge flow.
+
+**Read [hard-surface.md](hard-surface.md) before you build, fix or review a panel.** It has the rules with sizes: edge flow, corners, bevels, gaps, thickness, parts that meet, seals, and what to look at before you show it. These are the ones most people get wrong:
+
+- **Round corners fan out into the panel.** Every point on the arc sends its own line outward, square to the edge, and that line goes on as a row or column of the panel. The middle one ends one ring further out in a five-line pole on a flat face. A closed ring around the opening, with the grid bending around it, isn't the same thing.
+- **An edge that looks too soft gets a lower Bevel amount and more segments:** 15 mm with 4 instead of 25 mm with 2. The profile stays at 0.5 and the cage stays as it is.
+- **A bevel never ends on a corner.** Run the weight on until it ends on a flat face, or over the turned edge to its open border.
+- **Thickness is the last modifier:** Mirror, Bevel, Subdivision, then Solidify, inward, with the rim off. Earlier in the stack it changes the outside you designed.
+- **Layered parts share their cross edges.** The part with the finer detail leads, and the one under it takes the same cuts.
 
 ## Low poly: optimizing from the high poly
 
@@ -65,4 +75,5 @@ The same rules apply: silhouette first, triangle budget, loops where the mesh de
 
 ## Files
 
+- `hard-surface.md`: rules and sizes for Sub-D panels: edge flow, corners, bevels, gaps, thickness, parts that meet, seals, final look.
 - `scripts/mesh_report.py`: read-only topology report for the selected meshes, printed as JSON: quads, tris, n-gons, triangle count, poles by valence, non-planar faces, non-manifold and loose geometry, with sample indices to select.
